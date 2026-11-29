@@ -191,9 +191,10 @@ def test_security_headers_and_statics_csp():
         assert "frame-ancestors" in csp
         assert "fonts.googleapis.com" in csp
         # The Studio workspace embeds this page as its loopback iframe
-        # (dev :3000, static-preview :4173, production site) — nothing else.
-        assert "http://127.0.0.1:3000" in csp
-        assert "http://127.0.0.1:4173" in csp
+        # (any loopback port: dev :3000, static previews, gate random ports)
+        # plus the production site — nothing else.
+        assert "http://127.0.0.1:*" in csp
+        assert "http://localhost:*" in csp
         assert "https://zoth.nullai.tech" in csp
         assert "https://evil.example.com" not in csp
     finally:

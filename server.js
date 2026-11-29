@@ -352,11 +352,11 @@ const server = http.createServer(async (req, res) => {
 
   const staticHeaders = Object.assign({ 'Content-Type': mime }, SECURITY_HEADERS, corsHeaders(req));
   if (ext === '.html') {
-    // frame-ancestors admits exactly the Studio workspace origins, which embed
-    // this page as the tool's loopback iframe (RealToolWorkspacePage): :3000
-    // dev server, :4173 static-preview/gate server, and the production site.
-    // Every other origin stays out.
-    staticHeaders['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' http://127.0.0.1:3000 http://localhost:3000 http://127.0.0.1:4173 http://localhost:4173 https://zoth.nullai.tech";
+    // frame-ancestors admits the Studio workspace origins, which embed this
+    // page as the tool's loopback iframe (RealToolWorkspacePage): any loopback
+    // port (dev :3000, static previews, and the gate's random 3100-3899 port)
+    // plus the production site. Every non-loopback origin stays out.
+    staticHeaders['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' http://127.0.0.1:* http://localhost:* https://zoth.nullai.tech";
   }
   res.writeHead(200, staticHeaders);
   fs.createReadStream(filePath).pipe(res);
