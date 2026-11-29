@@ -421,15 +421,6 @@
       header, .container { padding-left: 12px !important; padding-right: 12px !important; }
     }
   </style>
-  <script>
-    function toggleLightDarkTheme() {
-      const root = document.documentElement;
-      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      root.setAttribute('data-theme', next);
-      const btn = document.getElementById('themeToggleBtn');
-      if (btn) btn.textContent = next === 'light' ? '🌙 Dark Mode' : '☀️ Light Mode';
-    }
-  </script>
 <!-- SEO/AEO alchemist · Hermes 24h parity mission -->
   <!-- OpenGraph & Twitter Cards -->
   <meta property="og:title" content="Zoth Bounty Research Hub" />
@@ -508,7 +499,7 @@
 <div id="zoth-coffee-support-bar" style="background: linear-gradient(90deg, rgba(16,185,129,0.14), rgba(212,175,55,0.16)); border-bottom: 1px solid rgba(212,175,55,0.35); padding: 8px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; z-index: 9999;">
   <span style="background: #065F46; color: #FFFFFF; padding: 4px 10px; border-radius: 6px; font-weight: 800;">✦ 100% FREE &amp; OPEN ACCESS · ZERO PAYWALLS</span>
   <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer" style="background: #D4AF37; color: #08080B; padding: 4px 12px; border-radius: 6px; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">☕ Buy Us a Coffee (Stripe)</a>
-  <button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK').catch(function(){});this.textContent='✓ Copied: GG2eQbVh...dXoK';" title="Solana Tip Address: GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK" style="background: #047857; color: #FFFFFF; border: 1px solid #10B981; padding: 4px 12px; border-radius: 6px; font-weight: 800; font-family: inherit; font-size: 11px; cursor: pointer;">◎ Solana Tip: GG2eQbVh...dXoK</button>
+  <button type="button" data-action="copy-tip" data-tip="GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK" title="Solana Tip Address: GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK" style="background: #047857; color: #FFFFFF; border: 1px solid #10B981; padding: 4px 12px; border-radius: 6px; font-weight: 800; font-family: inherit; font-size: 11px; cursor: pointer;">◎ Solana Tip: GG2eQbVh...dXoK</button>
 </div>
 
   <header>
@@ -518,7 +509,7 @@
       <span class="badge">HEXSTRIKE + KALI/PARROT ARSENAL</span>
     </div>
     <div class="thermal-bar">
-      <button id="themeToggleBtn" type="button" class="mini-btn" onclick="toggleLightDarkTheme()">
+      <button id="themeToggleBtn" type="button" class="mini-btn" data-action="theme">
         ☀️ Light Mode
       </button>
       <div class="thermal-pill">
@@ -533,27 +524,27 @@
 
   <div class="container">
     <div class="stats-grid">
-      <div class="stat-card" onclick="setFilter('pending')" id="card-pending">
+      <div class="stat-card" data-action="filter" data-filter="pending" id="card-pending">
         <div class="stat-label">Pending (Disclosed)</div>
         <div class="stat-value" id="count-pending" style="color: var(--pending)">0</div>
         <div class="stat-sub">Submitted via GHSA / Security Email</div>
       </div>
-      <div class="stat-card" onclick="setFilter('ongoing')" id="card-ongoing">
+      <div class="stat-card" data-action="filter" data-filter="ongoing" id="card-ongoing">
         <div class="stat-label">Ongoing Audits</div>
         <div class="stat-value" id="count-ongoing" style="color: var(--ongoing)">0</div>
         <div class="stat-sub">Active Low-CPU Static Queue</div>
       </div>
-      <div class="stat-card" onclick="setFilter('completed')" id="card-completed">
+      <div class="stat-card" data-action="filter" data-filter="completed" id="card-completed">
         <div class="stat-label">Completed / Cleared</div>
         <div class="stat-value" id="count-completed" style="color: var(--completed)">0</div>
         <div class="stat-sub">Verified & Hardened Targets</div>
       </div>
-      <div class="stat-card" onclick="setFilter('possible')" id="card-possible">
+      <div class="stat-card" data-action="filter" data-filter="possible" id="card-possible">
         <div class="stat-label">Possible (Not Sure)</div>
         <div class="stat-value" id="count-possible" style="color: var(--possible)">0</div>
         <div class="stat-sub">Held Back by Skepticism Filter</div>
       </div>
-      <div class="stat-card" onclick="setFilter('comms')" id="card-comms">
+      <div class="stat-card" data-action="filter" data-filter="comms" id="card-comms">
         <div class="stat-label">Communications</div>
         <div class="stat-value" id="count-comms" style="color: #e6edf3">0</div>
         <div class="stat-sub">Thunderbird + GHSA + Boardy</div>
@@ -562,16 +553,16 @@
 
     <div class="toolbar">
       <div class="tabs">
-        <button class="tab-btn active" onclick="setFilter('all')" id="tab-all">All Categories</button>
-        <button class="tab-btn" onclick="setFilter('pending')" id="tab-pending">Pending (Disclosed)</button>
-        <button class="tab-btn" onclick="setFilter('ongoing')" id="tab-ongoing">Ongoing</button>
-        <button class="tab-btn" onclick="setFilter('completed')" id="tab-completed">Completed</button>
-        <button class="tab-btn" onclick="setFilter('possible')" id="tab-possible">Possible / Not Sure</button>
-        <button class="tab-btn" onclick="setFilter('comms')" id="tab-comms">Communications Log</button>
+        <button class="tab-btn active" data-action="filter" data-filter="all" id="tab-all">All Categories</button>
+        <button class="tab-btn" data-action="filter" data-filter="pending" id="tab-pending">Pending (Disclosed)</button>
+        <button class="tab-btn" data-action="filter" data-filter="ongoing" id="tab-ongoing">Ongoing</button>
+        <button class="tab-btn" data-action="filter" data-filter="completed" id="tab-completed">Completed</button>
+        <button class="tab-btn" data-action="filter" data-filter="possible" id="tab-possible">Possible / Not Sure</button>
+        <button class="tab-btn" data-action="filter" data-filter="comms" id="tab-comms">Communications Log</button>
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="action-btn secondary" onclick="openModal('commModal')">+ Log Communication</button>
-        <button class="action-btn" onclick="openModal('bountyModal')">+ Add Finding / Target</button>
+        <button class="action-btn secondary" data-action="open-modal" data-modal="commModal">+ Log Communication</button>
+        <button class="action-btn" data-action="open-modal" data-modal="bountyModal">+ Add Finding / Target</button>
       </div>
     </div>
 
@@ -590,7 +581,7 @@
             Runs HexStrike + Kali/Parrot static sink detection on cloned repos only when CPU &lt; 68°C.
           </p>
           <select id="repoSelect"></select>
-          <button class="action-btn" style="width:100%" onclick="runRepoScan()">Run Low-CPU Static Audit</button>
+          <button class="action-btn" style="width:100%" data-action="scan">Run Low-CPU Static Audit</button>
           <pre class="scan-out" id="scanOutput">Select a cloned repository above to run a cool-mode static sink check.</pre>
         </div>
 
@@ -642,8 +633,8 @@
       <textarea id="bWhySolid" rows="2" placeholder="Triager Gate Note: Why is this 100% solid (or why is it held in Possible)?"></textarea>
       <textarea id="bRemediation" rows="2" placeholder="Defensive Patch / Remediation..."></textarea>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
-        <button class="action-btn secondary" onclick="closeModal('bountyModal')">Cancel</button>
-        <button class="action-btn" onclick="submitBounty()">Save & Sync Docs</button>
+        <button class="action-btn secondary" data-action="close-modal" data-modal="bountyModal">Cancel</button>
+        <button class="action-btn" data-action="submit-bounty">Save & Sync Docs</button>
       </div>
     </div>
   </div>
@@ -663,240 +654,18 @@
       <input id="cBountyId" placeholder="Related Bounty ID (e.g. ZB-2026-001)" />
       <textarea id="cSummary" rows="3" placeholder="Communication summary or message excerpt..."></textarea>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
-        <button class="action-btn secondary" onclick="closeModal('commModal')">Cancel</button>
-        <button class="action-btn" onclick="submitComm()">Save Communication</button>
+        <button class="action-btn secondary" data-action="close-modal" data-modal="commModal">Cancel</button>
+        <button class="action-btn" data-action="submit-comm">Save Communication</button>
       </div>
     </div>
   </div>
 
-  <script>
-    let STATE = { bounties: { items: [] }, communications: { logs: [] }, thermals: {}, clonedRepos: [], thunderbirdRecent: [] };
-    let CURRENT_FILTER = 'all';
-
-    function esc(s) {
-      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    async function loadState() {
-      let res;
-      try {
-        res = await fetch('/api/state');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        STATE = await res.json();
-      } catch (e) {
-        // API offline: keep the last good state and surface it instead of
-        // throwing an uncaught rejection on page load.
-        console.warn('zoth-bounty API offline:', e.message);
-        const el = document.getElementById('thermalStatus');
-        if (el) el.textContent = 'API OFFLINE — start the bounty daemon';
-        return;
-      }
-      render();
-    }
-
-    function setFilter(f) {
-      CURRENT_FILTER = f;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      const btn = document.getElementById('tab-' + f);
-      if (btn) btn.classList.add('active');
-      render();
-    }
-
-    async function moveItem(id, category) {
-      await fetch('/api/bounties/move', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, category })
-      });
-      await loadState();
-    }
-
-    async function runRepoScan() {
-      const repo = document.getElementById('repoSelect').value;
-      const out = document.getElementById('scanOutput');
-      out.textContent = 'Running low-CPU static audit (nice -n 19) on ' + repo + '...';
-      const res = await fetch('/api/scan-repo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ repo })
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        out.textContent = 'BLOCKED: ' + data.reason;
-      } else {
-        out.textContent = `[Repo: ${data.repo} | Temp: ${data.thermalsAtScan} | Hits: ${data.hitCount}]\n\n` +
-          (data.hits.length ? data.hits.join('\n') : '0 unguarded sink patterns triggered — repository clean on initial static pass.');
-      }
-      await loadState();
-    }
-
-    function openModal(id) { document.getElementById(id).classList.add('open'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-    async function submitBounty() {
-      const payload = {
-        category: document.getElementById('bCategory').value,
-        title: document.getElementById('bTitle').value,
-        target: document.getElementById('bTarget').value,
-        severity: document.getElementById('bSeverity').value,
-        cwe: document.getElementById('bCwe').value,
-        files: document.getElementById('bFiles').value,
-        summary: document.getElementById('bSummary').value,
-        whySolid: document.getElementById('bWhySolid').value,
-        remediation: document.getElementById('bRemediation').value
-      };
-      await fetch('/api/bounties', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      closeModal('bountyModal');
-      await loadState();
-    }
-
-    async function submitComm() {
-      const payload = {
-        direction: document.getElementById('cDirection').value,
-        channel: document.getElementById('cChannel').value,
-        recipient: document.getElementById('cRecipient').value,
-        subject: document.getElementById('cSubject').value,
-        status: document.getElementById('cStatus').value,
-        relatedBountyId: document.getElementById('cBountyId').value,
-        summary: document.getElementById('cSummary').value
-      };
-      await fetch('/api/communications', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      closeModal('commModal');
-      await loadState();
-    }
-
-    function render() {
-      const items = (STATE.bounties && STATE.bounties.items) || [];
-      const comms = (STATE.communications && STATE.communications.logs) || [];
-      const t = STATE.thermals || {};
-
-      document.getElementById('thermalTemp').textContent = `CPU: ${t.cpuTempC || 46}°C`;
-      document.getElementById('thermalFan').textContent = `Fan: ${t.fanRpm || 2500} RPM`;
-      document.getElementById('thermalLoad').textContent = `Load: ${(t.loadAvg || [0,0,0]).join(', ')}`;
-      document.getElementById('thermalStatus').textContent = t.status || 'COOL (OPTIMAL)';
-
-      const countBy = c => items.filter(i => i.category === c).length;
-      document.getElementById('count-pending').textContent = countBy('pending');
-      document.getElementById('count-ongoing').textContent = countBy('ongoing');
-      document.getElementById('count-completed').textContent = countBy('completed');
-      document.getElementById('count-possible').textContent = countBy('possible');
-      document.getElementById('count-comms').textContent = comms.length;
-
-      const repoSel = document.getElementById('repoSelect');
-      if (repoSel.options.length === 0 && STATE.clonedRepos) {
-        repoSel.innerHTML = STATE.clonedRepos.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
-      }
-
-      const mainList = document.getElementById('mainList');
-      if (CURRENT_FILTER === 'comms') {
-        mainList.innerHTML = comms.map(c => `
-          <div class="bounty-card">
-            <div class="bounty-header">
-              <span class="cat-tag ${c.direction === 'OUTBOUND' ? 'cat-ongoing' : 'cat-completed'}">${esc(c.direction)} · ${esc(c.id)}</span>
-              <span class="badge">${esc(c.timestamp)}</span>
-            </div>
-            <div class="bounty-title">${esc(c.subject)}</div>
-            <div class="meta-row">
-              <span class="meta-chip">Channel: ${esc(c.channel)}</span>
-              <span class="meta-chip">Counterparty: ${esc(c.recipient)}</span>
-              <span class="meta-chip">Status: ${esc(c.status)}</span>
-              ${c.relatedBountyId ? `<span class="meta-chip">Bounty: ${esc(c.relatedBountyId)}</span>` : ''}
-            </div>
-            <div class="section-box">
-              <strong>Communication Details & Reference (${esc(c.referenceId)})</strong>
-              ${esc(c.summary)}
-            </div>
-          </div>
-        `).join('');
-      } else {
-        const filtered = CURRENT_FILTER === 'all' ? items : items.filter(i => i.category === CURRENT_FILTER);
-        mainList.innerHTML = filtered.map(item => `
-          <div class="bounty-card" style="max-width:100%; overflow-x:hidden;">
-            <div class="bounty-header">
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <span class="cat-tag cat-${esc(item.category)}">${esc(item.category)}</span>
-                <span class="badge">${esc(item.id)}</span>
-                <span class="badge" style="word-break:break-all;">${esc(item.target)}</span>
-              </div>
-              <span class="badge">${esc(item.severity)} · ${esc(item.cwe)}</span>
-            </div>
-            <div class="bounty-title">${esc(item.title)}</div>
-            <div class="meta-row">
-              <span class="meta-chip">Program: ${esc(item.program)}</span>
-              <span class="meta-chip">Gate: ${esc(item.confidence)}</span>
-              ${(item.files || []).map(f => `<span class="meta-chip">${esc(f)}</span>`).join('')}
-            </div>
-            <div class="section-box">
-              <strong>Technical Root Cause & Code Analysis</strong>
-              ${esc(item.summary)}
-            </div>
-            <div class="section-box">
-              <strong>Triager Skepticism Verification (Why Worth Sharing / Or Why Held Back)</strong>
-              ${esc(item.whySolid)}
-            </div>
-            <div class="section-box">
-              <strong>Defensive Remediation Patch</strong>
-              ${esc(item.remediation)}
-            </div>
-            <div class="card-footer">
-              <span style="color:var(--muted); font-family:'JetBrains Mono',monospace;">Disclosure: ${esc(item.disclosedVia)}</span>
-              <div class="move-group">
-                <span style="color:var(--muted);">Move to:</span>
-                <button class="mini-btn" onclick="moveItem('${esc(item.id)}','ongoing')">Ongoing</button>
-                <button class="mini-btn" onclick="moveItem('${esc(item.id)}','pending')">Pending</button>
-                <button class="mini-btn" onclick="moveItem('${esc(item.id)}','completed')">Completed</button>
-                <button class="mini-btn" onclick="moveItem('${esc(item.id)}','possible')">Possible</button>
-              </div>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      document.getElementById('sideComms').innerHTML = comms.slice(0, 5).map(c => `
-        <div class="comm-item">
-          <div class="comm-meta">${esc(c.direction)} · ${esc(c.recipient)}</div>
-          <div class="comm-subj">${esc(c.subject)}</div>
-          <div class="comm-status">${esc(c.status)}</div>
-          <div style="color:var(--muted); font-size:0.78rem;">${esc(c.summary)}</div>
-        </div>
-      `).join('');
-
-      const tb = STATE.thunderbirdRecent || [];
-      document.getElementById('tbFeed').innerHTML = tb.slice(0, 6).map(m => `
-        <div class="comm-item">
-          <div class="comm-meta">${esc(m.date)} · ${esc(m.from)}</div>
-          <div class="comm-subj">${esc(m.subject)}</div>
-        </div>
-      `).join('') || '<div style="color:var(--muted); font-size:0.8rem;">No matching Thunderbird rows.</div>';
-    }
-
-    loadState();
-    setInterval(loadState, 30000);
-  </script>
+  <script src="/app.js"></script>
   
 
   <script src="/sovereign_tutorial.js"></script>
-  <script>
-    window.addEventListener("DOMContentLoaded", function() {
-      if (window.createSovereignTutorial) {
-        window.createSovereignTutorial({
-          toolId: "zoth-bounty",
-          toolName: "Zoth Bounty Research Hub",
-          tagline: "Collaborative research terminal and sovereign bug bounty intelligence hub!",
-          accentColor: "#F59E0B",
-          steps: [{"icon": "\ud83c\udfc6", "title": "Find Bug Bounties", "desc": "Search active security bounties and research rewards across open-source and Web3 ecosystems."}, {"icon": "\ud83d\udccb", "title": "Vulnerability Proof-of-Concept", "desc": "Draft responsible disclosure reports with automated CVSS severity score calculators."}, {"icon": "\ud83d\udcb0", "title": "Track Payouts & Stats", "desc": "Manage your submitted findings and earned rewards in one clean, sovereign dashboard."}]
-        });
-      }
-    });
-  </script>
+  <script src="/tutorial-init.js"></script>
+
 
 </body>
 </html>

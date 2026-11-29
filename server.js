@@ -36,6 +36,34 @@ function writeJson(filePath, data) {
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
 }
 
+function isLoopbackHost(host) {
+  const h = String(host || '').split(':')[0].replace(/^\[|\]$/g, '').toLowerCase();
+  return h === '127.0.0.1' || h === 'localhost' || h === '::1' || h.endsWith('.zoth');
+}
+
+function guardHost(req, res) {
+  const host = req.headers.host || '';
+  if (isLoopbackHost(host)) return true;
+  sendJson(res, 403, { error: 'forbidden' }, corsHeaders(req));
+  return false;
+}
+
+function corsHeaders(req) {
+  const origin = req.headers.origin || '';
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    if (host === '127.0.0.1' || host === 'localhost' || host === '::1' || host.endsWith('.zoth')) {
+      return { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' };
+    }
+  } catch (e) {}
+  return {};
+}
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer'
+};
+
 function getThermals() {
   let cpuTempC = 46.0;
   let fanRpm = 2500;
@@ -121,7 +149,7 @@ function runCoolStaticScan(repoName) {
   }
   const cleanName = String(repoName || '').replace(/[^a-zA-Z0-9._-]/g, '');
   const targetDir = path.join(REPOS_DIR, cleanName);
-  if (!cleanName || !fs.existsSync(targetDir)) {
+  if (!cleanName || cleanName === '.' || cleanName === '..' || !fs.existsSync(targetDir)) {
     return { ok: false, reason: `Repository '${cleanName}' not found in ${REPOS_DIR}` };
   }
 
@@ -145,36 +173,52 @@ function runCoolStaticScan(repoName) {
   };
 }
 
+const MAX_BODY_BYTES = 1024 * 1024; // 1 MiB cap, refused with 413 after drain.
+
 function parseBody(req) {
   return new Promise(resolve => {
     let body = '';
+    let overflow = false;
     req.on('data', chunk => {
+      if (overflow) return; // drain only
       body += chunk;
-      if (body.length > 1e6) req.destroy();
+      if (body.length > MAX_BODY_BYTES) {
+        overflow = true;
+        body = '';
+        req.resume(); // drain the rest so we can answer 413
+      }
     });
     req.on('end', () => {
+      if (overflow) return resolve({ __overflow: true });
       try {
         resolve(JSON.parse(body || '{}'));
       } catch (e) {
-        resolve({});
+        resolve({ __malformed: true });
       }
     });
   });
 }
 
-function sendJson(res, status, payload) {
-  res.writeHead(status, {
+function sendJson(res, status, payload, extraHeaders) {
+  res.writeHead(status, Object.assign({
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store'
-  });
+  }, SECURITY_HEADERS, extraHeaders || {}));
   res.end(JSON.stringify(payload));
 }
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
+  if (!guardHost(req, res)) return;
+  const send = (status, payload, extra) => sendJson(res, status, payload, Object.assign({}, corsHeaders(req), extra || {}));
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, Object.assign({}, SECURITY_HEADERS, corsHeaders(req), { 'Content-Length': '0' }));
+    return res.end();
+  }
 
   if (req.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/health')) {
-    return sendJson(res, 200, {
+    return send( 200, {
       ok: true,
       status: 'healthy',
       tool: 'zoth-bounty',
@@ -186,7 +230,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/status') {
     const bounties = readJson(BOUNTIES_FILE, { items: [], summary: {} });
-    return sendJson(res, 200, {
+    return send( 200, {
       ok: true,
       tool: 'zoth-bounty',
       name: 'Zoth Bounty Research Hub',
@@ -204,7 +248,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/state') {
     const bounties = readJson(BOUNTIES_FILE, { items: [], summary: {} });
     const communications = readJson(COMMS_FILE, { logs: [], channels: {} });
-    return sendJson(res, 200, {
+    return send( 200, {
       bounties,
       communications,
       thermals: getThermals(),
@@ -216,9 +260,11 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'POST' && url.pathname === '/api/bounties/move') {
     const body = await parseBody(req);
+    if (body.__overflow) return send(413, { error: 'body too large' });
+    if (body.__malformed) return send(400, { error: 'malformed json' });
     const bounties = readJson(BOUNTIES_FILE, { items: [], summary: {} });
     const item = bounties.items.find(i => i.id === body.id);
-    if (!item) return sendJson(res, 404, { error: 'Item not found' });
+    if (!item) return send( 404, { error: 'Item not found' });
     if (['ongoing', 'pending', 'completed', 'possible'].includes(body.category)) {
       item.category = body.category;
       item.updatedAt = new Date().toISOString();
@@ -226,11 +272,13 @@ const server = http.createServer(async (req, res) => {
       writeJson(BOUNTIES_FILE, bounties);
       syncAllDocs();
     }
-    return sendJson(res, 200, { ok: true, item });
+    return send( 200, { ok: true, item });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/bounties') {
     const body = await parseBody(req);
+    if (body.__overflow) return send(413, { error: 'body too large' });
+    if (body.__malformed) return send(400, { error: 'malformed json' });
     const bounties = readJson(BOUNTIES_FILE, { items: [], summary: {} });
     const newId = body.id || `ZB-2026-${String(bounties.items.length + 1).padStart(3, '0')}`;
     const newItem = {
@@ -253,11 +301,13 @@ const server = http.createServer(async (req, res) => {
     bounties.updatedAt = newItem.updatedAt;
     writeJson(BOUNTIES_FILE, bounties);
     syncAllDocs();
-    return sendJson(res, 200, { ok: true, item: newItem });
+    return send( 200, { ok: true, item: newItem });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/communications') {
     const body = await parseBody(req);
+    if (body.__overflow) return send(413, { error: 'body too large' });
+    if (body.__malformed) return send(400, { error: 'malformed json' });
     const comms = readJson(COMMS_FILE, { logs: [], channels: {} });
     const newComm = {
       id: `COMM-2026-${String(comms.logs.length + 1).padStart(3, '0')}`,
@@ -275,13 +325,15 @@ const server = http.createServer(async (req, res) => {
     comms.updatedAt = newComm.timestamp;
     writeJson(COMMS_FILE, comms);
     syncAllDocs();
-    return sendJson(res, 200, { ok: true, entry: newComm });
+    return send( 200, { ok: true, entry: newComm });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/scan-repo') {
     const body = await parseBody(req);
+    if (body.__overflow) return send(413, { error: 'body too large' });
+    if (body.__malformed) return send(400, { error: 'malformed json' });
     const result = runCoolStaticScan(body.repo);
-    return sendJson(res, 200, result);
+    return send( 200, result);
   }
 
   // Serve static files from public/
@@ -298,7 +350,13 @@ const server = http.createServer(async (req, res) => {
     '.svg': 'image/svg+xml'
   }[ext] || 'text/plain; charset=utf-8';
 
-  res.writeHead(200, { 'Content-Type': mime });
+  const staticHeaders = Object.assign({ 'Content-Type': mime }, SECURITY_HEADERS, corsHeaders(req));
+  if (ext === '.html') {
+    // frame-ancestors admits the Studio workspace, which embeds this page as
+    // the tool's loopback iframe (RealToolWorkspacePage); other origins stay out.
+    staticHeaders['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'self' http://127.0.0.1:3000 http://localhost:3000";
+  }
+  res.writeHead(200, staticHeaders);
   fs.createReadStream(filePath).pipe(res);
 });
 
