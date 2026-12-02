@@ -214,8 +214,49 @@ function render() {
   `).join('') || '<div style="color:var(--muted); font-size:0.8rem;">No matching Thunderbird rows.</div>';
 }
 
-loadState();
+loadState().finally(() => { try { applyBountyViewFromURL(); } catch (e) { /* default All view already rendered */ } });
 setInterval(loadState, 30000);
+
+// Shareable view links (?view=). Prefill only — pure client-side view state.
+function buildBountyLink() {
+  const q = (typeof BountyShare !== 'undefined') ? BountyShare.buildBountyQuery(CURRENT_FILTER) : '';
+  return window.location.origin + window.location.pathname + q;
+}
+function applyBountyViewFromURL() {
+  if (window.__bountyViewConsumed || typeof BountyShare === 'undefined') return;
+  window.__bountyViewConsumed = true;
+  const v = BountyShare.parseBountyView(window.location.search || '');
+  if (v && v.view) setFilter(v.view);
+}
+function fallbackCopyBountyLink(link, done) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = link;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) { /* clipboard unavailable; link still built */ }
+  if (done) done();
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('#btn-copy-view') : null;
+  if (!btn) return;
+  const link = buildBountyLink();
+  const done = () => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ View link copied';
+    setTimeout(() => { btn.textContent = orig; }, 1600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(done).catch(() => fallbackCopyBountyLink(link, done));
+  } else {
+    fallbackCopyBountyLink(link, done);
+  }
+});
 
 // Delegated UI actions (replaces all inline onclick handlers).
 document.addEventListener('click', (e) => {
