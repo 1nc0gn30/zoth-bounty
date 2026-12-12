@@ -5,15 +5,36 @@
 <br />
 
 <div align="center">
-  <a href="https://zoth.nullai.tech/tools/zoth-bounty"><img src="https://img.shields.io/badge/Zoth_Studio_v2-Dossier-D4AF37?style=for-the-badge" alt="Zoth Studio v2 Dossier" /></a>
-  <a href="http://127.0.0.1:9494"><img src="https://img.shields.io/badge/Workstation-127.0.0.1:9494-EF4444?style=for-the-badge" alt="Loopback Port 9494" /></a>
-  <a href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X"><img src="https://img.shields.io/badge/Support-Buy_Us_a_Coffee-FFDD00?style=for-the-badge" alt="Buy Us a Coffee" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge" alt="MIT License" /></a>
-</div>
 
 # Zoth Bounty Research Hub
 
-Local security research, responsible vulnerability disclosure, and audit triage workstation (`127.0.0.1:9494`). Enforces a strict zero-false-positive gate across four lifecycle buckets (`ongoing`, `pending`, `completed`, `possible`), integrates a thermal-gated low-priority static sink scanner (`nice -n 19 ionice -c 3`), and synchronizes JSON ledgers into deterministic Markdown reports under `docs/`.
+Local security research, disclosure, and audit triage workstation on `127.0.0.1:9494`.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
+[![Port: 9494](https://img.shields.io/badge/Workstation-127.0.0.1:9494-EF4444?style=flat-square)](http://127.0.0.1:9494)
+[![Tests: pytest](https://img.shields.io/badge/Tests-pytest-2563EB?style=flat-square)](tests/test_zoth_bounty.py)
+[![Deps: zero npm](https://img.shields.io/badge/Deps-zero_npm-6B7280?style=flat-square)](server.js)
+
+</div>
+
+| Findings | Pending triage | Completed audits | Disclosure messages |
+| --- | --- | --- | --- |
+| 24 in `data/bounties.json` | 4 | 18 | 6 in `data/communications.json` |
+
+## 30-Second Quickstart
+
+```bash
+git clone https://github.com/1nc0gn30/zoth-bounty.git
+cd zoth-bounty
+
+# Regenerate Markdown advisory dossiers from data/*.json
+node sync_docs.js
+
+# Start the loopback workstation on 127.0.0.1:9494
+HOST=127.0.0.1 PORT=9494 node server.js
+```
+
+Open [http://127.0.0.1:9494](http://127.0.0.1:9494) for the workstation, or [https://zoth.nullai.tech/tools/zoth-bounty](https://zoth.nullai.tech/tools/zoth-bounty) for the hosted dossier.
 
 ## Overview
 
@@ -24,33 +45,25 @@ Local security research, responsible vulnerability disclosure, and audit triage 
 | **Loopback Workstation** | `http://127.0.0.1:9494` (`node server.js`) |
 | **Zoth Studio v2 Dossier** | [`https://zoth.nullai.tech/tools/zoth-bounty`](https://zoth.nullai.tech/tools/zoth-bounty) (`http://127.0.0.1:3000/tools/zoth-bounty`) |
 | **ZothOS v3.4.0 CLI** | `zoth-bounty` (`bin/zoth-bounty`) |
-| **Disclosure Policy** | Zero False Positives — Only 100% source-verified, reproducible vulnerabilities with defensive patches are promoted to Pending/Disclosed. |
-| **Thermal Policy** | Cool-Running Static Audit Mode (Target CPU < 60°C, Max Burst < 70°C, nice -n 19 ionice -c 3 on all scanners). |
+| **Disclosure Policy** | Zero False Positives — Only 100% source-verified, reproducible findings with defensive patches move to Pending/Disclosed. |
+| **Thermal Policy** | Cool-Running Static Audit Mode (Target CPU < 60°C, Max Burst < 70°C, `nice -n 19 ionice -c 3` on all scans). |
 | **License** | MIT — 100% Free & Open-Source |
 
 ## Architecture
 
-1. **Zero-Dependency HTTP Daemon (`server.js`)**
-   - Pure Node.js HTTP server bound to `127.0.0.1:9494` (configurable via `HOST` and `PORT`).
-   - Serves the single-page research workstation from `public/index.html` and exposes JSON state, bounty triage mutations, communication log append, and thermal-gated static sink scanning.
-2. **Thermal-Gated Static Sink Scanner (`runCoolStaticScan`)**
-   - Samples CPU package temperature and fan RPM via `sensors` plus host `os.loadavg()`.
-   - Refuses static scan bursts when package temperature exceeds `68°C`, and executes pattern scans under `nice -n 19 ionice -c 3` across target repositories in `ZOTH_BOUNTY_REPOS_DIR` (checking `dereference: true`, `allowUnsafe`, `execSync(`, `spawnSync(`, `child_process`, `Date.parse(`, `extractAllTo`, and `symlink`).
-3. **Deterministic Markdown Synchronizer (`sync_docs.js`)**
-   - Compiles `data/bounties.json` and `data/communications.json` into structured per-finding Markdown advisories under `docs/ongoing/`, `docs/pending/`, `docs/completed/`, `docs/possible/`, and `docs/communications/COMMUNICATIONS_LOG.md`.
-
-## Quickstart
-
-```bash
-git clone https://github.com/1nc0gn30/zoth-bounty.git
-cd zoth-bounty
-
-# Regenerate Markdown advisory dossiers from data/*.json
-node sync_docs.js
-
-# Start the loopback command center on 127.0.0.1:9494
-HOST=127.0.0.1 PORT=9494 node server.js
+```mermaid
+flowchart LR
+    UI["public/index.html<br/>workstation UI"] <--> API["server.js :9494<br/>zero-dep HTTP daemon"]
+    API <--> DATA["data/bounties.json<br/>data/communications.json"]
+    API --> SCAN["runCoolStaticScan<br/>nice -n 19 ionice -c 3<br/>gate: 68 C"]
+    DATA --> SYNC["sync_docs.js<br/>node sync_docs.js"]
+    SYNC --> DOCS["docs/ongoing/<br/>docs/pending/<br/>docs/completed/<br/>docs/possible/<br/>docs/communications/"]
+    CLI["bin/zoth-bounty<br/>--status --list --thermals"] --> API
 ```
+
+1. **Zero-Dependency HTTP Daemon (`server.js`)** — Pure Node.js HTTP server bound to `127.0.0.1:9494` (configurable via `HOST` and `PORT`). Serves the single-page workstation from `public/index.html` and exposes JSON state, bounty triage mutations, communication log append, and thermal-gated static sink scanning.
+2. **Thermal-Gated Static Sink Scanner (`runCoolStaticScan`)** — Samples CPU package temperature and fan RPM via `sensors` plus host `os.loadavg()`. Refuses scan bursts when package temperature exceeds `68°C`, and runs pattern scans under `nice -n 19 ionice -c 3` across `ZOTH_BOUNTY_REPOS_DIR` (checking `dereference: true`, `allowUnsafe`, `execSync(`, `spawnSync(`, `child_process`, `Date.parse(`, `extractAllTo`, and `symlink`).
+3. **Deterministic Markdown Synchronizer (`sync_docs.js`)** — Compiles `data/bounties.json` and `data/communications.json` into per-finding Markdown advisories under `docs/ongoing/`, `docs/pending/`, `docs/completed/`, `docs/possible/`, and `docs/communications/COMMUNICATIONS_LOG.md`.
 
 ### Environment Variables
 
@@ -58,11 +71,11 @@ HOST=127.0.0.1 PORT=9494 node server.js
 | :--- | :--- | :--- |
 | `HOST` | `127.0.0.1` | Bind address for `server.js` |
 | `PORT` | `9494` | TCP port for `server.js` |
-| `ZOTH_BOUNTY_REPOS_DIR` | `/opt/bounty-hunter/repos` | Directory of cloned open-source targets for static sink scans |
-| `ZOTH_BOUNTY_TB_DB` | *(disabled if unset)* | Optional path to local Thunderbird `global-messages-db.sqlite` |
-| `HEXSTRIKE_TOOLS_JSON` | `/opt/NullAI-HexStrike-AI-Terminal/ui/src/data/tools.json` | Optional HexStrike catalog path for tool count summary |
+| `ZOTH_BOUNTY_REPOS_DIR` | `/opt/bounty-hunter/repos` | Cloned open-source targets for static sink scans |
+| `ZOTH_BOUNTY_TB_DB` | *(disabled if unset)* | Local Thunderbird `global-messages-db.sqlite` path |
+| `HEXSTRIKE_TOOLS_JSON` | `/opt/NullAI-HexStrike-AI-Terminal/ui/src/data/tools.json` | HexStrike catalog path for tool count summary |
 
-## CLI & MCP Usage
+## CLI & API
 
 ### ZothOS v3.4.0 CLI (`bin/zoth-bounty`)
 
@@ -77,6 +90,18 @@ HOST=127.0.0.1 PORT=9494 node server.js
 ./bin/zoth-bounty --serve 9494
 ```
 
+| Command | Reads / Calls | Output |
+| :--- | :--- | :--- |
+| `--status` | `GET /health` on `127.0.0.1:9494` | Install path, daemon state, workbench URLs |
+| `--json` | Local telemetry struct | Deterministic JSON (id, version, port, daemon state) |
+| `--list` | `data/bounties.json` | `id — title (severity · CWE)` per finding |
+| `--category <name>` | `data/bounties.json` filtered by `ongoing\|pending\|completed\|possible` | Filtered list, JSON with `--json` |
+| `--thermals` | `GET /api/state → thermals` | CPU °C, fan RPM, load average, governor status |
+| `--ui` | Built-in URL constants | Studio URL + local URL |
+| `--serve PORT` | `node server.js` with `PORT` | Standalone server on that port |
+
+TUI harness: `./bin/zoth-bounty-tui --benchmark` renders Braille telemetry frames; add `--json` for machine-readable output.
+
 ### REST API Endpoints (`127.0.0.1:9494`)
 
 | Method & Route | Description |
@@ -84,14 +109,17 @@ HOST=127.0.0.1 PORT=9494 node server.js
 | `GET /health`, `GET /api/health` | Daemon health check, version, port, and open-access flag |
 | `GET /api/status` | Tool metadata, category, port, and total finding count |
 | `GET /api/state` | Full ledger (`bounties`, `communications`), live `thermals`, `hexstrike` summary, and `clonedRepos` |
-| `POST /api/bounties` | Create a new finding entry in `data/bounties.json` and resync `docs/` |
-| `POST /api/bounties/move` | Move an existing finding `id` between `ongoing`, `pending`, `completed`, and `possible` |
-| `POST /api/communications` | Append an inbound/outbound disclosure communication entry and resync `docs/` |
-| `POST /api/scan-repo` | Run a thermal-gated (`<= 68°C`) static sink scan against `{ "repo": "<name>" }` |
+| `POST /api/bounties` | Create a finding in `data/bounties.json` and resync `docs/` |
+| `POST /api/bounties/move` | Move a finding `id` between `ongoing`, `pending`, `completed`, and `possible` |
+| `POST /api/communications` | Append an inbound/outbound disclosure entry and resync `docs/` |
+| `POST /api/scan-repo` | Thermal-gated (`<= 68°C`) static sink scan for `{ "repo": "<name>" }` |
 
 ## Vulnerability & Audit Ledger
 
+Source of truth: `data/bounties.json` (24 items). Rendered copies live under `docs/<category>/` via `node sync_docs.js`.
+
 ### Pending (Disclosed & Awaiting Vendor Triage) — 4
+
 - **[ZB-2026-012] Cross-User OAuth 2.0 Account Linking & Jira Cloud Token/Notification Hijacking in httpOAuth2Complete** (`mattermost/mattermost-plugin-jira` · High (CVSS 8.1))
   - *Disclosed via*: Disclosed to responsibledisclosure@mattermost.com (Resend ID: 01a15d35-c4b8-7e2c-bf83-dce79c6f7d34, CC: business@nullai.tech)
 - **[ZB-2026-001] Arbitrary Host File Disclosure via dereference: true Symlink Following in copyDir & npx skills use** (`vercel-labs/skills` · High (CVSS 7.5))
@@ -102,10 +130,12 @@ HOST=127.0.0.1 PORT=9494 node server.js
   - *Disclosed via*: GitHub Advisory GHSA-h4pw-wj8w-qh2h + Email to security@stytch.com (Resend ID: 01a15cf8-cdfa-769f-9a2b-93edf7265034)
 
 ### Ongoing (Active Audits & Low-CPU Queue) — 1
+
 - **[ZB-2026-008] Overnight Low-CPU Static Audit Queue: AI Agent SDKs, MCP Gateways & CLI Installers** (`Cloned Targets in /opt/bounty-hunter/repos`)
   - *Summary*: Active low-thermal static source code auditing across HackerOne & Bugcrowd open-source scopes. Completed deep-dive audits of @airtable/mcp-cli, @exodus/keychain, matomo-org/tracker-proxy, circlefin/arc-remote-signer, mattermost/mattermost-plugin-ai, mattermost/mattermost-plugin-github, and auth0/nextjs-auth0.
 
 ### Completed (Verified / Hardened Target Audits) — 18
+
 - **[ZB-2026-005] Security Audit of cloudflare/vinext (SSR, Server Actions, Image Optimization & Middleware)** (`cloudflare/vinext` · Cleared (Hardened))
 - **[ZB-2026-006] Security Audit of vercel/chat (Webhook Signature Verification, SSRF & DNS Pinning)** (`vercel/chat` · Cleared (Hardened))
 - **[ZB-2026-007] Security Audit of omacom/omarchy (Untrusted Git Theme Sandboxing & Plugin Validator)** (`omacom/omarchy` · Cleared (Hardened))
@@ -126,10 +156,12 @@ HOST=127.0.0.1 PORT=9494 node server.js
 - **[ZB-2026-024] matomo-org/tracker-proxy — Proxy Endpoint Whitelist, Path Traversal & Header Forwarding Audit** (`github.com/matomo-org/tracker-proxy` · Info (Verified Clean))
 
 ### Possible / Held Back (Zero-False-Positive Gate) — 1
+
 - **[ZB-2026-004] Doppler CLI Windows updateViaWinget Version Argument & Local Fallback PBKDF2 Iteration Count** (`DopplerHQ/cli` · Held Back (Requires Upstream cli.doppler.com Compromise))
   - *Gate Rationale*: HELD BACK IN 'POSSIBLE / NOT SURE': Submitting this would look weak because exploiting updateViaWinget requires already compromising Doppler's official release server. Kept strictly as internal documentation.
 
 ### Recent Disclosure Communications (6)
+
 - **[COMM-2026-006] [OUTBOUND]** `responsibledisclosure@mattermost.com` — *[Responsible Disclosure] Cross-User OAuth 2.0 Account Linking & Jira Cloud Token Hijacking in mattermost/mattermost-plugin-jira (user_cloud_oauth.go)* (**SENT — Awaiting Triage**)
 - **[COMM-2026-001] [OUTBOUND]** `boardy@boardy.ai` — *30-Day Challenge: How should we improve MetaDigitalGoods (metadigitalgoods.nullai.tech)?* (**DELIVERED (Verified in Gmail Sent Folder)**)
 - **[COMM-2026-002] [OUTBOUND]** `stytchauth/samlshield Maintainers` — *GHSA-h4pw-wj8w-qh2h: SAML Validation Contract Bypass (NaN Timestamp Comparison, CDATA Differential & Missing Multi-Element Checks)* (**PUBLISHED PRIVATELY (Awaiting Maintainer Triage)**)
@@ -149,9 +181,41 @@ python3 -m pytest -q
 ./bin/zoth-bounty --list
 ```
 
+## Repository Tree
+
+<details>
+<summary>Click to expand file tree</summary>
+
+```
+zoth-bounty/
+├── assets/hero-banner.svg
+├── bin/
+│   ├── zoth-bounty        # ZothOS CLI (--status --list --thermals --serve)
+│   └── zoth-bounty-tui    # Braille TUI & benchmark harness
+├── data/
+│   ├── bounties.json      # 24 findings (ongoing/pending/completed/possible)
+│   └── communications.json # 6 disclosure log entries
+├── docs/
+│   ├── ongoing/ pending/ completed/ possible/
+│   └── communications/COMMUNICATIONS_LOG.md
+├── public/
+│   ├── index.html         # workstation UI
+│   ├── app.js
+│   └── bounty_share.js
+├── server.js              # zero-dep daemon on 127.0.0.1:9494
+├── sync_docs.js           # data/*.json -> docs/*.md
+├── tests/
+│   ├── test_zoth_bounty.py
+│   └── test_bounty_share.mjs
+└── LICENSE                # MIT
+```
+
+</details>
+
 ## Support
 
 Zoth Bounty is 100% free and open-source with zero paywalls. Optional support:
+
 - [Buy Us a Coffee via Stripe](https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X)
 - **Solana Tip Address**: `GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK`
 
